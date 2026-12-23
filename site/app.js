@@ -37,7 +37,7 @@ function compare(g) {
     const d = (m.hg - m.ag) * (m.h === id ? 1 : -1), r = d > 0 ? 'W' : d < 0 ? 'L' : 'D'; return `<i class="${r}">${WDL[r]}</i>`; }).join('')}</span>`;
   const line = (a, t, b) => `<p><b>${a}</b><span>${t}</span><b>${b}</b></p>`, per = (r, k) => (r[k] / r.pl).toFixed(1);
   const met = L.matches.filter(m => done(m) && [m.h, m.a].includes(g.h) && [m.h, m.a].includes(g.a)).pop();
-  return `<div class="cmp">${line(`${A.pos}위`, '순위', `${B.pos}위`)}<p>${last(g.h)}<span>최근 5경기</span>${last(g.a)}</p>
+  return `<div class="cmp">${line(`${A.pos}위`, '순위', `${B.pos}위`)}<p>${last(g.h)}<span>리그 최근 5경기</span>${last(g.a)}</p>
     ${line(per(A, 'gf'), '경기당 득점', per(B, 'gf'))}${line(per(A, 'ga'), '경기당 실점', per(B, 'ga'))}
     ${met ? line(met.h === g.h ? met.hg : met.ag, '지난 맞대결', met.h === g.h ? met.ag : met.hg) : ''}</div>`;
 }
