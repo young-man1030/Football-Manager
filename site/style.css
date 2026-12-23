@@ -51,6 +51,14 @@ button.game:hover{background:var(--bg)}.game[aria-current=true]{background:var(-
 .crest{width:28px;height:28px;object-fit:contain;flex:none}
 .game .r{text-align:right;font-weight:700;font-size:16px}.game .r small{font-weight:400}
 
+.check{display:flex;gap:10px;align-items:center;padding:8px 0 10px;cursor:pointer;font-size:14px;min-height:44px}.check input{width:20px;height:20px;margin:0;accent-color:var(--me)}.check small{color:var(--soft);margin-left:8px;font-size:13px}
+.w{display:inline-block;font-size:13px;font-weight:600;padding:2px 8px;border-radius:6px;background:var(--bg);color:var(--soft);white-space:nowrap}.w.full{background:var(--tint);color:var(--me)}
+.game[aria-expanded=true]{background:var(--bg);border-radius:10px 10px 0 0}
+.review{background:var(--bg);border-radius:0 0 10px 10px;margin:0 -10px 6px;padding:6px 14px 16px}
+.review h3{font-size:16px;margin:0}.review>p{margin-top:4px;font-size:14px}.review .cmp{border:0;margin-top:8px;padding:0}
+.review svg{display:block;width:100%;height:170px;margin-top:12px}.review text{font:12px 'Pretendard Variable','Malgun Gothic',sans-serif;fill:var(--soft)}
+.review .wide{background:var(--card);color:var(--ink)}
+
 /* 최근 흐름 */
 #form{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:14px;text-align:center;font-size:13px;color:var(--soft)}
 .b{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;margin:0 auto 6px;color:#fff;font-weight:700;font-size:14px;background:var(--soft)}
@@ -84,4 +92,4 @@ td.z{position:relative}td.z::before{content:"";position:absolute;left:-7px;top:8
 .rate i{display:block;height:8px;border-radius:4px;background:linear-gradient(var(--c) 0 0) 0/var(--w) 100% no-repeat var(--bg);margin-top:5px}
 #score>.soft{margin-top:14px}
 footer{color:var(--soft);font-size:13px;padding-block:8px 36px}footer p+p{margin-top:2px}
-@media(max-width:480px){.card{padding:18px 16px}.duel .logo{width:60px;height:60px}.duel h2{font-size:17px}.duel .mid b,.odds b{font-size:23px}.game{grid-template-columns:90px minmax(0,1fr) auto;gap:8px}header h1{width:100%}.picks,.picks select{flex:1}}
+@media(max-width:480px){.dots{gap:2px}.dots i{width:18px;height:18px;font-size:10px}.cmp p{gap:8px}.card{padding:18px 16px}.duel .logo{width:60px;height:60px}.duel h2{font-size:17px}.duel .mid b,.odds b{font-size:23px}.game{grid-template-columns:90px minmax(0,1fr) auto;gap:8px}header h1{width:100%}.picks,.picks select{flex:1}}

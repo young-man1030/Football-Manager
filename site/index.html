@@ -29,6 +29,7 @@
         <div class="tabs"><button id="tabNext" aria-pressed="true">다음 경기</button><button id="tabPast" aria-pressed="false">지난 경기</button></div>
         <button id="ics" class="link">캘린더에 추가</button>
       </div>
+      <label id="hideBox" class="check" hidden><input type="checkbox" id="hide"><span>최근 일주일 결과 숨기기<small>순위와 전적은 그대로 보여요</small></span></label>
       <div id="list"></div>
       <button id="more" class="wide">더 보기</button>
     </section>
@@ -44,6 +45,7 @@
 <footer class="wrap">
   <p id="updated"></p>
   <p>한국 시간 기준이에요. 예측은 재미와 공부를 위한 계산이에요.</p>
+  <p>경기 흐름과 슈팅 기록: <a href="https://pitchapi.dev">PitchAPI</a></p>
   <p>Football data provided by the <a href="https://www.football-data.org">Football-Data.org</a> API</p>
 </footer>
 <script src="app.js?v=dev"></script>

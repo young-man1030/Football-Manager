@@ -6,6 +6,7 @@ from math import exp
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
+import replay
 import update
 
 TEAMS = "한빛 유나이티드,파도 시티,솔숲 FC,은하 로버스,노을 애슬레틱,북극성 FC,여울 타운,바람 원더러스,돌담 유나이티드,새벽 시티,안개 로버스,반딧불 FC".split(",")
@@ -56,7 +57,23 @@ def main(now=None):
     league = {"name": "가상 리그", "teams": teams, "matches": matches, "table": table,
               "scorers": [{"n": f"가상 선수 {i + 1}", "t": ids[i * 5 % 12], "g": 13 - i, "a": i % 4, "pk": i % 3} for i in range(12)],
               **update.analyse("DEMO", matches, {}, now)}
-    update.save({"DEMO": league}, {}, now, sample=True)
+    records = {}
+    for m in matches:
+        if "hg" not in m:
+            continue
+        shots, flow, level = [], [], 0
+        for side, n in ((0, m["hg"]), (1, m["ag"])):
+            for i in range(n + rng.randint(5, 13)):
+                goal = i < n
+                shots.append([rng.randint(2, 90), 0, side, rng.randint(12, 60) if goal else rng.randint(2, 22), 3 if goal else rng.choice((0, 0, 2))])
+        for minute in range(91):
+            push = sum((12 + s[3]) * (1 if s[2] == 0 else -1) for s in shots if 0 <= s[0] - minute <= 4)
+            level = max(-100, min(100, .7 * level + .5 * push + rng.randint(-14, 14)))
+            flow.append([minute, round(level)])
+        shots.sort()
+        records[str(m["id"])] = {"s": shots, "g": [s[:3] for s in shots if s[4] == 3], "m": flow}
+    replay.attach({"DEMO": league}, {"DEMO": records})
+    update.save({"DEMO": league}, {}, now, sample=True, records={"DEMO": records})
 
 
 if __name__ == "__main__":

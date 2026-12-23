@@ -5,6 +5,7 @@
 - **대회:** 프리미어리그, 라리가, 분데스리가, 세리에 A, 리그 1, 챔피언스리그(일정과 결과만)
 - **예측:** 경기 결과로 팀별 공격력과 수비력을 구하고, 포아송 분포로 승·무·패 확률을 계산해요
 - **비교:** 다음 상대와 순위, 최근 5경기, 득실점을 나란히 보여주고 득점 순위도 볼 수 있어요
+- **다시보기:** 지난 경기마다 볼 가치 점수, 경기 흐름, 슈팅을 보여주고 최근 결과를 숨길 수 있어요 (PitchAPI)
 - **검증:** 과거 경기로 돌려본 성적과, 경기 전에 저장해 둔 예측의 실제 적중률을 함께 보여줘요
 
 ## 어떻게 돌아가나
@@ -25,6 +26,7 @@ GitHub Actions (3시간마다)
 2. **Settings → Secrets and variables → Actions → New repository secret**
    - Name: `FOOTBALL_DATA_KEY`
    - Secret: football-data.org에서 받은 키
+   - 경기 흐름을 보려면 `PITCH_API_KEY`(pitchapi.dev)도 넣어요. 없으면 이 기능만 빠져요
 3. **Settings → Pages → Source**를 **GitHub Actions**로 바꿔요.
 4. 이 폴더의 파일을 `main` 브랜치에 올려요. 숨김 폴더 `.github`도 꼭 포함해야 해요.
 5. **Actions** 탭에서 초록색 체크가 뜨면 `https://내아이디.github.io/저장소이름/` 으로 열어요.

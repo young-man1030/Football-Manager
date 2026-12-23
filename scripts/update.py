@@ -14,6 +14,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 import model as M
+import replay
 from names import korean
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -32,13 +33,13 @@ class ApiError(Exception):
     pass
 
 
-def read_key():
-    key = os.environ.get("FOOTBALL_DATA_KEY", "").strip()
+def read_key(wanted="FOOTBALL_DATA_KEY"):
+    key = os.environ.get(wanted, "").strip()
     env = ROOT / ".env"
     if not key and env.exists():
         for line in env.read_text(encoding="utf-8-sig").splitlines():
             name, _, value = line.partition("=")
-            if name.strip() == "FOOTBALL_DATA_KEY":
+            if name.strip() == wanted:
                 key = value.strip().strip("\"'")
     return key
 
@@ -155,13 +156,15 @@ def write(path, value):
     path.write_text(json.dumps(value, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 
 
-def save(leagues, cups, now, sample=False):
+def save(leagues, cups, now, sample=False, records=None):
     """모두 준비된 다음 한꺼번에 저장한다. 중간에 실패하면 이전 데이터가 그대로 남는다."""
     if DATA.exists():
         for f in DATA.glob("*.json"):
             f.unlink()
     for code, value in {**leagues, **cups}.items():
         write(DATA / f"{code}.json", value)
+    for code, value in (records or {}).items():      # 지난 경기를 누를 때만 받는 큰 파일
+        write(DATA / f"{code}-replay.json", value)
     write(DATA / "index.json", {"updated": now.strftime("%Y-%m-%dT%H:%M:%SZ"), "sample": sample,
                                 "leagues": [{"code": c, "name": v["name"]} for c, v in leagues.items()],
                                 "cups": [{"code": c, "name": v["name"]} for c, v in cups.items()]})
@@ -171,6 +174,7 @@ def main():
     key = read_key()
     if not key:
         sys.exit("API 키가 없어요. .env 파일이나 GitHub Secrets에 FOOTBALL_DATA_KEY를 넣어주세요.")
+    os.environ["PITCH_API_KEY"] = read_key("PITCH_API_KEY")
     now = datetime.now(timezone.utc)
     log = json.loads(LOG.read_text(encoding="utf-8")) if LOG.exists() else {}
     leagues, cups = {}, {}
@@ -191,7 +195,8 @@ def main():
             cups[code] = {"name": name, "teams": teams, "matches": matches}
         except ApiError as e:
             print(f"  {name}은 건너뛸게요. {e}")
-    save(leagues, cups, now)
+    records = replay.add({**leagues, **cups}, ROOT / "records" / "replay", now)
+    save(leagues, cups, now, records=records)
     write(LOG, dict(sorted(log.items(), key=lambda kv: (kv[1]["date"], kv[0]))))
     print(f"끝! 리그 {len(leagues)}개, 기록한 예측 {len(log)}개")
 
