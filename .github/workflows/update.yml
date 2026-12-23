@@ -1,0 +1,51 @@
+name: 데이터 업데이트와 배포
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "23 */3 * * *"   # 3시간마다
+  workflow_dispatch:          # Actions 탭에서 직접 실행
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: 테스트
+        run: python -m unittest discover tests
+      - name: 데이터 받기와 분석
+        env:
+          FOOTBALL_DATA_KEY: ${{ secrets.FOOTBALL_DATA_KEY }}
+        run: python scripts/update.py
+      - name: 예측 기록 저장
+        run: |
+          git add records
+          if ! git diff --cached --quiet; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "예측 기록 업데이트"
+            git pull --rebase
+            git push
+          fi
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v5
