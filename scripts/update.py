@@ -112,6 +112,21 @@ def table(raw):
     return []
 
 
+def scorers(raw):
+    """득점 순위. 도움과 페널티킥은 없을 수 있다."""
+    return [{"n": r["player"]["name"], "t": str(r["team"]["id"]), "g": r.get("goals") or 0,
+             "a": r.get("assists") or 0, "pk": r.get("penalties") or 0} for r in raw.get("scorers", [])
+            if r.get("player") and r.get("team")]
+
+
+def get_scorers(code, key):
+    try:
+        return scorers(get(f"/competitions/{code}/scorers?limit=100", key))
+    except (ApiError, KeyError, TypeError) as e:      # 득점 순위가 없어도 나머지는 보여준다
+        print(f"  득점 순위는 건너뛸게요. {e}")
+        return []
+
+
 def analyse(code, matches, log, now):
     """예측을 붙이고, 경기 전 예측을 기록하고, 끝난 경기를 채점한다."""
     done = [m for m in matches if m["status"] == "FINISHED" and "hg" in m]
@@ -165,6 +180,7 @@ def main():
             teams, matches = clean(get(f"/competitions/{code}/matches", key))
             rows = table(get(f"/competitions/{code}/standings", key))
             leagues[code] = {"name": name, "teams": teams, "matches": matches, "table": rows,
+                             "scorers": get_scorers(code, key),
                              **analyse(code, matches, log, now)}
     except ApiError as e:
         sys.exit(f"멈췄어요. {e}")

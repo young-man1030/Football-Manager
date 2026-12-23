@@ -73,6 +73,12 @@ class NameTest(unittest.TestCase):
         self.assertEqual([x["name"] for x in teams.values()], ["A", "B"])
 
 
+class ScorerTest(unittest.TestCase):
+    def test_missing_numbers_become_zero(self):
+        got = update.scorers({"scorers": [{"player": {"name": "A"}, "team": {"id": 7}, "goals": 3, "assists": None}]})
+        self.assertEqual(got, [{"n": "A", "t": "7", "g": 3, "a": 0, "pk": 0}])
+
+
 class LogTest(unittest.TestCase):
     def game(self, **k):
         return {"id": 999, "h": "강", "a": "약", "date": "2026-12-25T15:00:00Z", "status": "TIMED", **k}

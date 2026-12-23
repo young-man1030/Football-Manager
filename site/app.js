@@ -13,7 +13,7 @@ const ymd = d => fmt({ year: 'numeric', month: '2-digit', day: '2-digit' }).form
 const daysLeft = d => Math.round((Date.parse(ymd(d).replace(/\. ?/g, '-').slice(0, 10)) - Date.parse(ymd(new Date()).replace(/\. ?/g, '-').slice(0, 10))) / 864e5);
 const STATUS = { IN_PLAY: '진행 중', PAUSED: '하프타임', SUSPENDED: '중단', POSTPONED: '연기', CANCELLED: '취소' };
 
-let index, L, cups = [], me, games = [], picked = null, tab = 'next', count = 5, allRows = false, turn = 0;
+let index, L, cups = [], me, games = [], picked = null, tab = 'next', count = 5, allRows = false, goalTab = 'all', turn = 0;
 
 const T = id => L.teams[id] || cups.map(c => c.teams[id]).find(Boolean) || { name: '미정', tla: '-' };
 const crest = id => { const u = T(id).crest; return /^https:\/\//.test(u || '') ? `<img class="crest" src="${esc(u)}" alt="" loading="lazy" onerror="this.remove()">` : ''; };
@@ -24,6 +24,23 @@ const result = g => { const [f, a] = mine(g); return f > a ? 'W' : f < a ? 'L' :
 const WDL = { W: '승', D: '무', L: '패' };
 const time = g => g.status === 'SCHEDULED' ? '시간 미정' : clock.format(new Date(g.date));
 const level = x => { const d = Math.round((x - 1) * 100); return Math.abs(d) < 5 ? '리그 평균 수준' : `리그 평균보다 ${Math.abs(d)}% ${d > 0 ? '강함' : '약함'}`; };
+
+// 순위표 구역. 유럽 대항전 자리는 대회 성적에 따라 늘 수 있어서 기본 배정만 표시한다.
+const ZONES = { PL: [4, 0, 3], PD: [4, 0, 3], SA: [4, 0, 3], BL1: [4, 1, 2], FL1: [3, 1, 2] };
+const zone = (pos, n) => { const z = ZONES[L.code]; if (!z) return ''; return pos <= z[0] ? 'ucl' : pos > n - z[2] ? 'down' : pos > n - z[2] - z[1] ? 'po' : ''; };
+
+// 두 팀을 나란히 비교한다. 같은 리그 팀끼리만 가능하다.
+function compare(g) {
+  const row = id => L.table.find(r => r.t === id), A = row(g.h), B = row(g.a);
+  if (g.cup || !A || !B || !A.pl || !B.pl) return '';
+  const last = id => `<span class="dots">${L.matches.filter(m => done(m) && (m.h === id || m.a === id)).slice(-5).map(m => {
+    const d = (m.hg - m.ag) * (m.h === id ? 1 : -1), r = d > 0 ? 'W' : d < 0 ? 'L' : 'D'; return `<i class="${r}">${WDL[r]}</i>`; }).join('')}</span>`;
+  const line = (a, t, b) => `<p><b>${a}</b><span>${t}</span><b>${b}</b></p>`, per = (r, k) => (r[k] / r.pl).toFixed(1);
+  const met = L.matches.filter(m => done(m) && [m.h, m.a].includes(g.h) && [m.h, m.a].includes(g.a)).pop();
+  return `<div class="cmp">${line(`${A.pos}위`, '순위', `${B.pos}위`)}<p>${last(g.h)}<span>최근 5경기</span>${last(g.a)}</p>
+    ${line(per(A, 'gf'), '경기당 득점', per(B, 'gf'))}${line(per(A, 'ga'), '경기당 실점', per(B, 'ga'))}
+    ${met ? line(met.h === g.h ? met.hg : met.ag, '지난 맞대결', met.h === g.h ? met.ag : met.hg) : ''}</div>`;
+}
 
 function hero() {
   const g = picked;
@@ -42,6 +59,7 @@ function hero() {
     html += `<div class="odds">${p.p.map((x, i) => `<p class="${side(i)}"><b>${pct(x)}</b>${['홈 승', '무승부', '원정 승'][i]}</p>`).join('')}</div>
       <div class="split" aria-hidden="true">${p.p.map((x, i) => `<i class="${side(i)}" style="flex:${x} 0 0"></i>`).join('')}</div>
       <div class="facts"><p><span>예상 득점</span><b>${p.xg.map(x => x.toFixed(1)).join(' : ')}</b></p><p><span>유력한 점수</span><b>${p.top.map(t => `${t[0]}:${t[1]}`).join(', ')}</b></p></div>
+      ${compare(g)}
       <details><summary>왜 이렇게 예측했나요?</summary>${why(g.h, g.a)}${why(g.a, g.h)}${p.few ? '<p>치른 경기가 적어서 아직 참고용이에요.</p>' : ''}</details>`;
   }
   $('hero').innerHTML = html;
@@ -77,8 +95,17 @@ function list() {
 function table() {
   const n = L.table.length, i = Math.max(0, L.table.findIndex(r => r.t === me)), from = Math.max(0, Math.min(i - 2, n - 5));
   const rows = allRows ? L.table : L.table.slice(from, from + 5);
-  $('table').innerHTML = `<thead><tr><th></th><th>팀</th><th>경기</th><th>득실</th><th>승점</th></tr></thead><tbody>${rows.map(r => { const d = r.gf - r.ga; return `<tr class="${r.t === me ? 'me' : ''}"><td>${r.pos}</td><td><div>${crest(r.t)}${esc(T(r.t).name)}</div></td><td>${r.pl}</td><td>${d > 0 ? '+' : ''}${d}</td><td>${r.pts}</td></tr>`; }).join('')}</tbody>`;
+  $('table').innerHTML = `<thead><tr><th></th><th>팀</th><th>경기</th><th>득실</th><th>승점</th></tr></thead><tbody>${rows.map(r => { const d = r.gf - r.ga; return `<tr class="${r.t === me ? 'me' : ''}"><td class="z ${zone(r.pos, n)}">${r.pos}</td><td><div>${crest(r.t)}${esc(T(r.t).name)}</div></td><td>${r.pl}</td><td>${d > 0 ? '+' : ''}${d}</td><td>${r.pts}</td></tr>`; }).join('')}</tbody>`;
   $('all').textContent = allRows ? '접기' : '전체 순위 보기'; $('all').hidden = n <= 5;
+  $('zones').innerHTML = [['ucl', '챔피언스리그'], ['po', '강등 플레이오프'], ['down', '강등']].filter(([z]) => rows.some(r => zone(r.pos, n) === z)).map(([z, t]) => `<span class="${z}">${t}</span>`).join('');
+}
+
+function goals() {
+  const all = L.scorers || [], own = all.filter(p => p.t === me);
+  $('goalBox').hidden = !all.length;
+  $('gAll').setAttribute('aria-pressed', goalTab === 'all'); $('gMine').setAttribute('aria-pressed', goalTab === 'mine');
+  const rows = (goalTab === 'all' ? all : own).slice(0, 5);
+  $('goals').innerHTML = rows.length ? `<thead><tr><th></th><th>선수</th><th>도움</th><th>골</th></tr></thead><tbody>${rows.map(p => `<tr class="${goalTab === 'all' && p.t === me ? 'me' : ''}"><td>${1 + all.filter(q => q.g > p.g).length}</td><td><div>${crest(p.t)}<span>${esc(p.n)}${p.pk ? `<small>페널티킥 ${p.pk}골 포함</small>` : ''}</span></div></td><td>${p.a}</td><td>${p.g}</td></tr>`).join('')}</tbody>` : '<tbody><tr><td class="soft">순위 안에 든 선수가 없어요.</td></tr></tbody>';
 }
 
 function score() {
@@ -105,7 +132,7 @@ function showTeam(id) {
   games = [...L.matches, ...cups.flatMap(c => c.matches.map(m => ({ ...m, cup: c.name })))].filter(g => g.h === id || g.a === id).sort((a, b) => a.date < b.date ? -1 : 1);
   picked = games.find(g => !done(g) && ['SCHEDULED', 'TIMED', 'IN_PLAY', 'PAUSED'].includes(g.status) && new Date(g.date) > Date.now() - 3 * 36e5) || null;
   document.title = `${T(id).name} 경기 센터`;
-  hero(); form(); list(); table(); score();
+  hero(); form(); list(); table(); goals(); score();
 }
 
 async function showLeague(code) {
@@ -125,6 +152,8 @@ $('tabNext').onclick = () => { tab = 'next'; count = 5; list(); };
 $('tabPast').onclick = () => { tab = 'past'; count = 5; list(); };
 $('more').onclick = () => { count += 10; list(); };
 $('ics').onclick = calendar;
+$('gAll').onclick = () => { goalTab = 'all'; goals(); };
+$('gMine').onclick = () => { goalTab = 'mine'; goals(); };
 $('all').onclick = () => { allRows = !allRows; table(); };
 $('list').onclick = e => {
   const b = e.target.closest('button.game'); if (!b) return;

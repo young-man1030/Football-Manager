@@ -54,6 +54,7 @@ def main(now=None):
     teams = {t: {"name": n, "en": n, "tla": n[:2], "crest": ""} for t, n in zip(ids, TEAMS)}
     matches.sort(key=lambda m: (m["date"], m["id"]))
     league = {"name": "가상 리그", "teams": teams, "matches": matches, "table": table,
+              "scorers": [{"n": f"가상 선수 {i + 1}", "t": ids[i * 5 % 12], "g": 13 - i, "a": i % 4, "pk": i % 3} for i in range(12)],
               **update.analyse("DEMO", matches, {}, now)}
     update.save({"DEMO": league}, {}, now, sample=True)
 
