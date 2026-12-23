@@ -8,6 +8,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
 import model as M
 import sample
 import update
+from names import korean
 
 NOW = datetime(2026, 12, 23, tzinfo=timezone.utc)
 
@@ -58,6 +59,18 @@ class ModelTest(unittest.TestCase):
             M.fit = real
         self.assertTrue(seen and all(seen))
         self.assertGreater(before["n"], 0)
+
+
+class NameTest(unittest.TestCase):
+    def test_espanyol_is_not_barcelona(self):
+        self.assertEqual(korean("RCD Espanyol de Barcelona", ""), "에스파뇰")
+        self.assertEqual(korean("FC Barcelona", ""), "바르셀로나")
+
+    def test_same_name_falls_back_to_english(self):
+        t = lambda i, s: {"id": i, "name": f"Arsenal {s}", "shortName": s}
+        teams, _ = update.clean({"matches": [{"id": 1, "utcDate": "2026-12-25T15:00:00Z", "status": "TIMED",
+                                              "homeTeam": t(1, "A"), "awayTeam": t(2, "B")}]})
+        self.assertEqual([x["name"] for x in teams.values()], ["A", "B"])
 
 
 class LogTest(unittest.TestCase):

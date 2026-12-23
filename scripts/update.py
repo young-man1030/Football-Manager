@@ -95,6 +95,10 @@ def clean(raw):
                 if pens.get("home") is not None:
                     row["pens"] = [pens["home"], pens["away"]]
         matches.append(row)
+    names = [t["name"] for t in teams.values()]
+    for t in teams.values():                         # 한국어 이름이 겹치면 헷갈리지 않게 영어 이름을 쓴다
+        if names.count(t["name"]) > 1:
+            t["name"] = t["en"]
     matches.sort(key=lambda m: (m["date"], m["id"]))
     return teams, matches
 
