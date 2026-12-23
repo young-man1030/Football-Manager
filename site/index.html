@@ -5,62 +5,46 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>내 팀 경기 센터</title>
 <meta name="description" content="유럽 축구 팀의 일정과 순위, 포아송 모델로 계산한 경기 예측을 보여주는 웹앱">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23176b3f'/%3E%3Ccircle cx='16' cy='16' r='7' fill='none' stroke='%23fff' stroke-width='2'/%3E%3Cpath d='M16 2v28' stroke='%23fff' stroke-width='2'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600;700&display=swap">
-<link rel="stylesheet" href="style.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2312804a'/%3E%3Ccircle cx='16' cy='16' r='7' fill='none' stroke='%23fff' stroke-width='2.5'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="style.css?v=dev">
 </head>
 <body>
-<header class="wrap">
-  <h1>내 팀 경기 센터</h1>
-  <div class="picks">
-    <label>리그<select id="league"></select></label>
-    <label>팀<select id="team"></select></label>
+<header>
+  <div class="wrap">
+    <h1>내 팀 경기 센터</h1>
+    <div class="picks">
+      <select id="league" aria-label="리그"></select>
+      <select id="team" aria-label="팀"></select>
+    </div>
   </div>
 </header>
-<p id="notice" class="wrap" role="status" hidden></p>
+<p id="notice" role="status" hidden></p>
 
-<main>
-  <section id="hero" aria-live="polite">
-    <div class="wrap">
-      <p id="when"></p>
-      <h2 id="versus"></h2>
-      <div id="pitch"></div>
-      <div id="detail"></div>
-    </div>
-  </section>
-
-  <section class="wrap two">
-    <div>
-      <h2>최근 흐름</h2>
-      <div id="form"></div>
-      <table id="split"></table>
-    </div>
-    <div>
-      <h2>공격과 수비</h2>
-      <p class="soft">가운데 선이 리그 평균이에요. 상대 팀의 강약까지 반영했어요.</p>
-      <div id="power"></div>
-    </div>
-  </section>
-
-  <section class="band">
-    <div class="wrap">
-      <div class="line"><h2>일정과 결과</h2>
-        <div class="tabs"><button id="tabNext" aria-pressed="true">다음 경기</button><button id="tabPast" aria-pressed="false">지난 경기</button><button id="ics">캘린더 파일 받기</button></div></div>
-      <p class="soft" id="listHint"></p>
+<main class="wrap">
+  <div class="col">
+    <section id="hero" class="card" aria-live="polite"></section>
+    <section id="games" class="card">
+      <div class="head">
+        <div class="tabs"><button id="tabNext" aria-pressed="true">다음 경기</button><button id="tabPast" aria-pressed="false">지난 경기</button></div>
+        <button id="ics" class="link">캘린더에 추가</button>
+      </div>
       <div id="list"></div>
-      <button id="more">더 보기</button>
-    </div>
-  </section>
-
-  <section class="wrap two">
-    <div><h2>순위</h2><div class="scroll"><table id="table"></table></div></div>
-    <div><h2>예측은 얼마나 맞을까</h2><div id="score"></div></div>
-  </section>
+      <button id="more" class="wide">더 보기</button>
+    </section>
+    <section id="scoreBox" class="card"><h2>예측 성적</h2><div id="score"></div></section>
+  </div>
+  <div class="col">
+    <section id="formBox" class="card"><h2>최근 5경기</h2><div id="form"></div><div id="stats"></div></section>
+    <section id="tableBox" class="card"><h2>순위</h2><table id="table"></table><button id="all" class="wide">전체 순위 보기</button></section>
+  </div>
 </main>
-<footer class="wrap soft">
+
+<footer class="wrap">
   <p id="updated"></p>
-  <p>Football data provided by the <a href="https://www.football-data.org">Football-Data.org</a> API. 시간은 모두 한국 시간이고, 예측은 재미와 공부를 위한 계산이에요.</p>
+  <p>한국 시간 기준이에요. 예측은 재미와 공부를 위한 계산이에요.</p>
+  <p>Football data provided by the <a href="https://www.football-data.org">Football-Data.org</a> API</p>
 </footer>
-<script src="app.js"></script>
+<script src="app.js?v=dev"></script>
 </body>
 </html>

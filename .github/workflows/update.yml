@@ -43,6 +43,8 @@ jobs:
             git pull --rebase
             git push
           fi
+      - name: 브라우저가 옛 파일을 쓰지 않게 버전 붙이기
+        run: sed -i "s/v=dev/v=${GITHUB_SHA::8}/g" site/index.html
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:
