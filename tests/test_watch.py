@@ -30,6 +30,12 @@ class WatchTest(unittest.TestCase):
         self.assertEqual(R.goals_from_events([e(50, 1, 1), e(9, 0, 1)], [1, 1]), [[9, 0, 1], [50, 0, 0]])
         self.assertIsNone(R.goals_from_events([e(9, 0, 1)], [1, 1]))
 
+    def test_own_goal_either_way(self):
+        own_by_home = [[30, 0, 0, True], [60, 0, 0, False]]            # 홈팀이 자책골 하나, 골 하나
+        self.assertEqual(R.fit_goals(own_by_home, [1, 1]), [[30, 0, 1], [60, 0, 0]])
+        self.assertEqual(R.fit_goals([[30, 0, 1, True], [60, 0, 0, False]], [1, 1]), [[30, 0, 1], [60, 0, 0]])
+        self.assertIsNone(R.fit_goals(own_by_home, [3, 0]))
+
     def test_pairs_teams_without_names(self):
         ours = [{"id": i, "h": h, "a": a, "date": f"2026-10-{d:02}T15:00:00Z", "hg": x, "ag": y} for i, (h, a, d, x, y) in enumerate(
             [("1", "2", 1, 1, 0), ("3", "1", 8, 2, 2), ("2", "3", 15, 0, 3), ("2", "1", 22, 1, 1), ("1", "3", 25, 4, 0), ("3", "2", 28, 2, 1)])]

@@ -98,36 +98,54 @@ def pair_up(ours, theirs):
     return out
 
 
-def goals_from_events(events, final):
-    """점수판이 바뀐 순간을 골로 본다."""
+def goals_from_events(events, final, home=None):
+    """골 시간표. 점수판이 바뀐 순간으로 먼저 찾고, 안 되면 골 기록을 하나씩 센다."""
+    rows = find(events, "event_type", "minute")
     out, score = [], [0, 0]
-    rows = [e for e in find(events, "event_type", "minute") if e.get("score_home") is not None and e.get("score_away") is not None]
-    for e in sorted(rows, key=lambda e: (e["score_home"] + e["score_away"], W.clock(e["minute"], e.get("minute_added")))):
+    board = [e for e in rows if e.get("score_home") is not None and e.get("score_away") is not None]
+    for e in sorted(board, key=lambda e: (e["score_home"] + e["score_away"], W.clock(e["minute"], e.get("minute_added")))):
         now = [e["score_home"], e["score_away"]]
         if sum(now) == sum(score) + 1:
             out.append([e["minute"], e.get("minute_added") or 0, 0 if now[0] > score[0] else 1])
             score = now
-    return out if score == final else None
+    if score == final:
+        return out
+    goals = [e for e in rows if "goal" in plain(e["event_type"]).replace(" ", "") and e.get("team_id")]
+    return fit_goals([[e["minute"], e.get("minute_added") or 0, 0 if e["team_id"] == home else 1, bool(e.get("is_own_goal"))] for e in goals], final)
+
+
+def fit_goals(goals, final):
+    """자책골을 넣은 팀으로 적었는지 얻은 팀으로 적었는지 모르므로, 최종 점수와 맞는 쪽을 쓴다."""
+    for flip in (True, False):
+        rows = [[m, add, 1 - side if own and flip else side] for m, add, side, own in goals]
+        if [sum(r[2] == i for r in rows) for i in (0, 1)] == final:
+            return rows
+    return None
 
 
 def download(client, m, t):
-    """경기 하나. 아직 기록이 없으면 None"""
-    shots = []
+    """경기 하나. 아직 기록이 없으면 이유를 글로 돌려준다."""
+    shots, goals, home, final = [], [], t["home_team"]["id"], [m["hg"], m["ag"]]
     for s in find(client.get(f"/matches/{t['id']}/shots"), "event_type", "team_id", "minute"):
-        if s.get("is_own_goal"):
+        side, goal, own = 0 if s["team_id"] == home else 1, s["event_type"] == "Goal", bool(s.get("is_own_goal"))
+        if goal or own:
+            goals.append([s["minute"], s.get("minute_added") or 0, side, own])
+        if own:
             continue
-        goal = s["event_type"] == "Goal"
         target = goal or (s["event_type"] == "AttemptSaved" and not s.get("is_blocked"))
-        shots.append([s["minute"], s.get("minute_added") or 0, 0 if s["team_id"] == t["home_team"]["id"] else 1,
-                      round((s.get("expected_goals") or 0) * 100), W.GOAL * goal + W.ON_TARGET * target])
+        shots.append([s["minute"], s.get("minute_added") or 0, side, round((s.get("expected_goals") or 0) * 100),
+                      W.GOAL * goal + W.ON_TARGET * target])
     if not shots:
-        return None
+        return "슈팅 기록 없음"
     shots.sort(key=lambda s: W.clock(s[0], s[1]))
-    goals, final = [s[:3] for s in shots if s[4] & W.GOAL], [m["hg"], m["ag"]]
-    if [sum(g[2] == i for g in goals) for i in (0, 1)] != final:       # 자책골처럼 슈팅에 없는 골
-        goals = goals_from_events(client.get(f"/matches/{t['id']}/events"), final)
+    goals = fit_goals(goals, final)
+    if goals is None:                                     # 슈팅 목록에 자책골이 빠진 경기
+        events = client.get(f"/matches/{t['id']}/events")
+        goals = goals_from_events(events, final, home)
         if goals is None:
-            return None
+            kinds = Counter(e["event_type"] for e in find(events, "event_type", "minute"))
+            return f"골 기록이 최종 점수와 다름 {final} {dict(kinds)}"
+    goals.sort(key=lambda g: W.clock(g[0], g[1]))
     flow = [[round(p["minute"], 1), round(p["value"])] for p in find(client.get(f"/matches/{t['id']}/momentum"), "minute", "value")]
     return {"s": shots, "g": goals, "m": flow}
 
@@ -144,23 +162,25 @@ def collect(client, folder, code, matches, leagues, now):
             if any(n in plain(l["name"]) for n in LEAGUES[code]):
                 pairs = pair_up(done, find(client.get(f"/leagues/{l['id']}/matches"), "id", "home_team", "away_team"))
                 best = max(best, pairs, key=len)          # 이름이 같은 다른 나라 리그는 겹치는 경기가 없다
-        problems = []
+        problems, missing = [], []
 
         def one(m):
             t = best.get(m["id"])
             try:
-                got = download(client, m, t) if t else None
+                got = download(client, m, t) if t else "짝을 못 찾음"
             except (PitchError, KeyError, TypeError) as e:
                 problems.append(f"{type(e).__name__} {e}")
                 return
-            if got:
+            if isinstance(got, dict):
                 have[str(m["id"])] = got
-            elif best and now - M.when(m["date"]) > GIVE_UP:
+            else:
+                missing.append(got)
+            if isinstance(got, str) and best and now - M.when(m["date"]) > GIVE_UP:
                 have[str(m["id"])] = None
 
         with ThreadPoolExecutor(6) as pool:
             list(pool.map(one, todo))
-        print(f"  {code}: 새 경기 {len(todo)}개 중 짝을 찾은 것 {sum(m['id'] in best for m in todo)}개, 문제 {len(problems)}개 {problems[:1] or ''}")
+        print(f"  {code}: 새 경기 {len(todo)}개 중 짝을 찾은 것 {sum(m['id'] in best for m in todo)}개, 문제 {len(problems)}개 {problems[:1] or ''}, 기록 없음 {len(missing)}개 {missing[:2] or ''}")
         folder.mkdir(parents=True, exist_ok=True)
         lines = [f"{json.dumps(k)}:{json.dumps(have[k], separators=(',', ':'))}" for k in sorted(have, key=int)]
         path.write_text("{" + ",\n".join(lines) + "}\n", encoding="utf-8")
